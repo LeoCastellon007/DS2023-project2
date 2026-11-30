@@ -112,7 +112,7 @@ class Dashboard:
                                               layout=widgets.Layout(width="480px"))
         # Start the play button on the slider's season, or linking them resets the slider
         self.play = widgets.Play(value=self.season.index, min=0, max=len(seasons) - 1, step=1,
-                                 interval=1200,
+                                 interval=2000,  # slow enough for Binder to redraw both charts
                                  description="Play the seasons")
         widgets.jslink((self.play, "value"), (self.season, "index"))
         team_opts = [("Whole league", LEAGUE)] + list(zip(self.teams["TEAM"], self.teams["TEAM_ID"]))
