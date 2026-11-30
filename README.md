@@ -2,7 +2,7 @@
 
 DS 2023, Project 2. An interactive dashboard on how NBA shot selection changed from 2003-04 to 2024-25, built from about 4.4 million regular-season shots.
 
-[![Binder](https://2i2c.mybinder.org/badge_logo.svg)](https://2i2c.mybinder.org/v2/gh/LeoCastellon007/DS2023-project2/tree/main/HEAD?urlpath=%2Fdoc%2Ftree%2Fbasketball-dashboard.ipynb)
+[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/LeoCastellon007/DS2023-project2/HEAD?urlpath=voila%2Frender%2Fbasketball-dashboard.ipynb)
 
 Link: https://mybinder.org/v2/gh/LeoCastellon007/DS2023-project2/HEAD?urlpath=voila%2Frender%2Fbasketball-dashboard.ipynb
 
