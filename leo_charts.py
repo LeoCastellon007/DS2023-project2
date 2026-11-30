@@ -1,4 +1,4 @@
-"""Person 1: the two interactive dashboard charts.
+"""Leo (Person 1): the two interactive dashboard charts.
 
 RQ1 (when & where): two half-court hex maps. The left court stays on 2003-04,
     the right court follows the season slider.
@@ -6,11 +6,11 @@ RQ2 (was it worth it?): share of shots vs points per shot for each zone, with
     each zone's path from 2003-04 up to the selected season.
 
 Both charts read the small files in dashboard_data/ (built by
-scripts/precompute.py) and share one set of controls: a season slider with a
+scripts/leo_precompute.py) and share one set of controls: a season slider with a
 play button, and a team dropdown.
 
 Use in a notebook:
-    from charts import Dashboard
+    from leo_charts import Dashboard
     dash = Dashboard()
     display(dash.controls, dash.shot_map_panel, dash.zone_value_panel)
 """
