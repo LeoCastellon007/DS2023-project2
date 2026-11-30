@@ -4,6 +4,9 @@ DS 2023, Project 2. An interactive dashboard on how NBA shot selection changed f
 
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/LeoCastellon007/DS2023-project2/HEAD?urlpath=voila%2Frender%2Fbasketball-dashboard.ipynb)
 
+Link:
+https://mybinder.org/v2/gh/LeoCastellon007/DS2023-project2/HEAD?urlpath=voila%2Frender%2Fbasketball-dashboard.ipynb
+
 ## What is on the page
 
 - **Explanatory sections:** the dataset (source, contents, key variables), our goals and research questions, and three key insights with static charts.
