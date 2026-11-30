@@ -4,7 +4,7 @@ DS 2023, Project 2. An interactive dashboard on how NBA shot selection changed f
 
 [![Binder](https://2i2c.mybinder.org/badge_logo.svg)](https://2i2c.mybinder.org/v2/gh/LeoCastellon007/DS2023-project2/tree/main/HEAD?urlpath=%2Fdoc%2Ftree%2Fbasketball-dashboard.ipynb)
 
-Link: [[https://mybinder.org/v2/gh/LeoCastellon007/DS2023-project2/HEAD?urlpath=voila%2Frender%2Fbasketball-dashboard.ipynb](https://2i2c.mybinder.org/v2/gh/LeoCastellon007/DS2023-project2/tree/main/HEAD?urlpath=%2Fdoc%2Ftree%2Fbasketball-dashboard.ipynb)](https://mybinder.org/v2/gh/LeoCastellon007/DS2023-project2/HEAD?urlpath=voila%2Frender%2Fbasketball-dashboard.ipynb)
+Link: https://mybinder.org/v2/gh/LeoCastellon007/DS2023-project2/HEAD?urlpath=voila%2Frender%2Fbasketball-dashboard.ipynb
 
 The first launch after a new push can take several minutes while Binder builds the environment. Open the link once after pushing so viewers do not wait.
 
