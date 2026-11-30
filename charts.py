@@ -93,6 +93,21 @@ def court_traces():
                       hoverinfo="skip", showlegend=False)
 
 
+def sync_figure(live, fresh):
+    """Copy a freshly built figure's traces and annotations into a FigureWidget on screen.
+
+    Each update builds a complete new figure in Python, then sends only its data to the
+    existing chart. Creating a new FigureWidget instead would resend the plotly.js library
+    (about 5 MB) every time, which makes the charts lag far behind the slider on Binder.
+    """
+    with live.batch_update():
+        for live_trace, new_trace in zip(live.data, fresh.data):
+            props = new_trace.to_plotly_json()
+            props.pop("type", None)
+            live_trace.update(props, overwrite=True)
+        live.layout.annotations = fresh.layout.annotations
+
+
 # ---------------------------------------------------------------- dashboard
 class Dashboard:
     def __init__(self):
@@ -112,7 +127,7 @@ class Dashboard:
                                               layout=widgets.Layout(width="480px"))
         # Start the play button on the slider's season, or linking them resets the slider
         self.play = widgets.Play(value=self.season.index, min=0, max=len(seasons) - 1, step=1,
-                                 interval=2000,  # slow enough for Binder to redraw both charts
+                                 interval=1500,
                                  description="Play the seasons")
         widgets.jslink((self.play, "value"), (self.season, "index"))
         team_opts = [("Whole league", LEAGUE)] + list(zip(self.teams["TEAM"], self.teams["TEAM_ID"]))
@@ -134,13 +149,13 @@ class Dashboard:
         fig.update_layout(width=900, height=400, autosize=False, margin=dict(l=10, r=70, t=40, b=10),
                           plot_bgcolor="white", paper_bgcolor="white", font=dict(color=INK))
         self._shot_base = fig  # each update copies this and fills in the hexes
-        self.shot_fig = go.FigureWidget(fig)
+        self.shot_fig = None    # created on the first update, already filled in
 
         self.color_by = widgets.ToggleButtons(
             options=[("How many shots", "share"), ("Points per shot", "pps")],
             description="Color by", style={"button_width": "130px"})
         self.shot_title = widgets.HTML()
-        self.shot_map_panel = widgets.VBox([self.shot_title, self.color_by, self.shot_fig])
+        self.shot_map_panel = widgets.VBox([self.shot_title, self.color_by])
 
     def _hex_trace_values(self, season, team, mode):
         h = self.hexes[self.hexes["SEASON"] == season]
@@ -164,6 +179,7 @@ class Dashboard:
             h = self._hex_trace_values(s, team, mode)
             tr = fig.data[2 * i + 1]
             if h.empty:
+                tr.x, tr.y = [], []  # clear it, so the live chart drops the old hexes
                 continue
             if mode == "share":
                 color, scale, cmin, cmax = h["SHARE"], HEAT, 0, SHARE_MAX
@@ -188,10 +204,11 @@ class Dashboard:
                 notes.append(dict(text=f"No {season_label(s)} data for this team", x=x, y=0.5,
                                   xref="paper", yref="paper", showarrow=False))
         fig.layout.annotations = notes
-        # Swap in a new widget instead of patching the old one: sending the whole chart is
-        # more reliable in Voila than plotly's small update messages.
-        self.shot_fig = go.FigureWidget(fig)
-        self.shot_map_panel.children = [self.shot_title, self.color_by, self.shot_fig]
+        if self.shot_fig is None:  # first draw: create the widget already filled in
+            self.shot_fig = go.FigureWidget(fig)
+            self.shot_map_panel.children = [self.shot_title, self.color_by, self.shot_fig]
+        else:
+            sync_figure(self.shot_fig, fig)
 
         then, now = three_rate(self.zones, team, FIRST), three_rate(self.zones, team, season)
         who = "all NBA shots" if team == LEAGUE else f"shots by the {self.team.label}"
@@ -235,12 +252,12 @@ class Dashboard:
                           margin=dict(l=60, r=20, t=20, b=50),
                           legend=dict(orientation="h", y=-0.15, x=0))
         self._value_base = fig  # each update copies this and fills in the dots
-        self.value_fig = go.FigureWidget(fig)
+        self.value_fig = None   # created on the first update, already filled in
 
         self.compare = widgets.Checkbox(value=True, description="Show league as hollow dots",
                                         indent=False)
         self.value_title = widgets.HTML()
-        self.zone_value_panel = widgets.VBox([self.value_title, self.compare, self.value_fig])
+        self.zone_value_panel = widgets.VBox([self.value_title, self.compare])
 
     def _all_team_tables(self):
         z = self.zones.groupby(["SEASON", "TEAM_ID", "ZONE"])[["FGA", "PTS"]].sum().reset_index()
@@ -269,8 +286,11 @@ class Dashboard:
             ldot.x, ldot.y = lnow["SHARE"], lnow["PPS"]
             ldot.customdata = np.c_[lnow["SEASON"].map(season_label), lnow["FG_PCT"], lnow["FGA"]]
             ldot.hovertemplate = hover
-        self.value_fig = go.FigureWidget(fig)
-        self.zone_value_panel.children = [self.value_title, self.compare, self.value_fig]
+        if self.value_fig is None:  # first draw: create the widget already filled in
+            self.value_fig = go.FigureWidget(fig)
+            self.zone_value_panel.children = [self.value_title, self.compare, self.value_fig]
+        else:
+            sync_figure(self.value_fig, fig)
 
         name = "the league" if team == LEAGUE else f"the {self.team.label}"
         now = t[t["SEASON"] == season].set_index("ZONE")
