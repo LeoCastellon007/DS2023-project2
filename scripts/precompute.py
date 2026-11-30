@@ -21,7 +21,7 @@ SEASONS = range(2004, 2026)        # 2004 = the 2003-04 season, 2025 = 2024-25
 BASE = "https://raw.githubusercontent.com/DomSamangy/NBA_Shots_04_25/main"
 
 COLS = ["SEASON_1", "TEAM_ID", "TEAM_NAME", "SHOT_MADE", "SHOT_TYPE",
-        "BASIC_ZONE", "LOC_X", "LOC_Y"]
+        "BASIC_ZONE", "LOC_X", "LOC_Y", "SHOT_DISTANCE"]
 ZONE_MAP = {"Restricted Area": "At the rim", "In The Paint (Non-RA)": "Paint",
             "Mid-Range": "Mid-range", "Left Corner 3": "Corner 3",
             "Right Corner 3": "Corner 3", "Above the Break 3": "Above-break 3"}
@@ -38,7 +38,8 @@ def load_shots():
             print("downloading", path.name)
             urllib.request.urlretrieve(f"{BASE}/{path.name}", path)
         with zipfile.ZipFile(path) as z:  # zips also hold a __MACOSX entry
-            frames.append(pd.read_csv(z.open(f"NBA_{season}_Shots.csv"), usecols=COLS))
+            df = pd.read_csv(z.open(f"NBA_{season}_Shots.csv"), usecols=COLS)
+        frames.append(fix_coordinates(df, season))
     shots = pd.concat(frames, ignore_index=True).rename(columns={"SEASON_1": "SEASON"})
     shots["ZONE"] = shots["BASIC_ZONE"].map(ZONE_MAP)
     shots = shots.dropna(subset=["ZONE"])                 # drop backcourt heaves
@@ -47,6 +48,33 @@ def load_shots():
     shots["PTS"] = np.where(shots["SHOT_MADE"], np.where(shots["IS_3"], 3, 2), 0)
     shots["Y"] = shots["LOC_Y"] - 5.25                    # hoop at (0, 0)
     return shots
+
+
+def fix_coordinates(df, season):
+    """Put every season's court positions in feet.
+
+    In the source data the 2019-20, 2020-21 and 2021-22 files store LOC_X and LOC_Y on a
+    different scale: x runs from -2.5 to 2.5 instead of -25 to 25, and y from about 5 to
+    14 instead of 0 to 90. Converting with x * 10 and (y - 5.25) * 10 puts every shot within
+    1 ft of its recorded SHOT_DISTANCE, the same check the other seasons pass.
+    The bad seasons are spotted from the data (no shot wider than 5 ft from the middle),
+    so a corrected dataset is left alone.
+    """
+    if df["LOC_X"].abs().max() < 5:
+        print(f"fixing court coordinates for {season}")
+        df["LOC_X"] = df["LOC_X"] * 10
+        df["LOC_Y"] = (df["LOC_Y"] - 5.25) * 10   # = (hoop-relative y) + 5.25, like other seasons
+    return df
+
+
+def check_coordinates(shots):
+    """Stop if any season's x/y positions don't match the recorded shot distance."""
+    dist = np.floor(np.hypot(shots["LOC_X"], shots["Y"]))
+    match = (np.abs(dist - shots["SHOT_DISTANCE"]) <= 1).groupby(shots["SEASON"]).mean()
+    bad = match[match < 0.99]
+    if len(bad):
+        raise ValueError(f"court coordinates don't match shot distance in seasons:\n{bad}")
+    print(f"coordinates check: every season >= {match.min():.1%} of shots match SHOT_DISTANCE")
 
 
 def hex_centers(x, y, r=HEX_R):
@@ -67,6 +95,7 @@ def main():
     OUT.mkdir(exist_ok=True)
     shots = load_shots()
     print(f"{len(shots):,} shots, seasons {shots['SEASON'].min()}-{shots['SEASON'].max()}")
+    check_coordinates(shots)
 
     # Franchise names: TEAM_ID stays the same through renames, so use the latest name
     teams = (shots.sort_values("SEASON").groupby("TEAM_ID")["TEAM_NAME"].last()
