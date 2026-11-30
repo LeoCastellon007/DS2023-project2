@@ -6,7 +6,7 @@ reads every season, and writes a few small files to dashboard_data/, which are
 committed to the repo.
 
 Run from the repo root:
-    python scripts/precompute.py
+    python scripts/leo_precompute.py
 """
 import urllib.request
 import zipfile
